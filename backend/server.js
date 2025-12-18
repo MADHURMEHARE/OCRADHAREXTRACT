@@ -32,7 +32,7 @@ app.post("/extract", upload.single("file"), async (req, res) => {
    const data = {
   name:
     text.match(/name[:\-]?\s*([A-Za-z ]+)/i)?.[1]?.trim() || "",
-
+    // required,
   dob:
     text.match(/(dob|date of birth)[:\-]?\s*([\d\/\-]+)/i)?.[2]?.trim() || "",
 

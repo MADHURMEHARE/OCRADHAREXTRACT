@@ -13,13 +13,11 @@ function App() {
 
   const [records, setRecords] = useState([]);
 
-  // 🔹 Load saved records
   useEffect(() => {
     const saved = localStorage.getItem("aadhaarRecords");
     if (saved) setRecords(JSON.parse(saved));
   }, []);
 
-  // 🔹 Upload & OCR extract
   const uploadFile = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -27,43 +25,103 @@ function App() {
     const formData = new FormData();
     formData.append("file", file);
 
-    const res = await axios.post(
-      "http://localhost:5000/extract",
-      formData
-    );
-
-    // 🔥 auto-fill form
-    setForm(res.data);
-
-    // 🔥 auto-save to table
-    const updated = [...records, res.data];
-    setRecords(updated);
-    localStorage.setItem("aadhaarRecords", JSON.stringify(updated));
+    try {
+      const res = await axios.post("http://localhost:5000/extract", formData);
+      setForm(res.data);
+    } catch (err) {
+      alert("OCR extraction failed");
+    }
   };
 
-  /* 🔹 STYLES */
-  const page = {
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    if (!form.name || !form.aadhaarNumber) {
+      alert("Invalid Aadhaar data");
+      return;
+    }
+
+    const updated = [...records, form];
+    setRecords(updated);
+    localStorage.setItem("aadhaarRecords", JSON.stringify(updated));
+
+    alert("Saved successfully");
+
+    setForm({
+      name: "",
+      dob: "",
+      gender: "",
+      aadhaarNumber: "",
+      address: "",
+      pincode: ""
+    });
+  };
+
+  /* ================= STYLES ================= */
+
+  const layout = {
+    display: "flex",
     minHeight: "100vh",
-    background: "linear-gradient(135deg, #eef2f3, #d9e4f5)",
-    padding: 30,
-    fontFamily: "Segoe UI, Arial"
+    fontFamily: "Inter, Arial"
+  };
+
+  const sidebar = {
+    width: 240,
+    background: "#111827",
+    color: "#fff",
+    padding: "30px 20px"
+  };
+
+  const sidebarTitle = {
+    fontSize: 20,
+    fontWeight: 600,
+    marginBottom: 30
+  };
+
+  const navItem = {
+    padding: "12px 14px",
+    borderRadius: 8,
+    cursor: "pointer",
+    marginBottom: 8,
+    background: "#1f2937"
+  };
+
+  const page = {
+    flex: 1,
+    background: "#f4f6f8",
+    padding: "40px 20px"
   };
 
   const card = {
-    maxWidth: 1000,
+    maxWidth: 1100,
     margin: "auto",
-    background: "#fff",
-    borderRadius: 12,
-    padding: 25,
-    boxShadow: "0 10px 25px rgba(0,0,0,0.1)"
+    background: "#ffffff",
+    borderRadius: 14,
+    padding: 30,
+    boxShadow: "0 15px 40px rgba(0,0,0,0.08)"
+  };
+
+  const grid = {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
+    gap: 15
   };
 
   const input = {
-    width: "100%",
-    padding: 10,
-    marginBottom: 12,
-    borderRadius: 6,
-    border: "1px solid #ccc"
+    padding: 12,
+    borderRadius: 8,
+    border: "1px solid #d1d5db",
+    background: "#f9fafb"
+  };
+
+  const submitBtn = {
+    marginTop: 20,
+    padding: "12px 22px",
+    background: "#4f46e5",
+    color: "#fff",
+    border: "none",
+    borderRadius: 8,
+    cursor: "pointer"
   };
 
   const table = {
@@ -75,77 +133,86 @@ function App() {
   const th = {
     background: "#4f46e5",
     color: "#fff",
-    padding: 10
+    padding: 12,
+    textAlign: "left"
   };
 
   const td = {
-    padding: 10,
-    borderBottom: "1px solid #ddd"
+    padding: 12,
+    borderBottom: "1px solid #e5e7eb"
   };
 
+  /* ================= UI ================= */
+
   return (
-    <div style={page}>
-      <div style={card}>
-        <h2 style={{ textAlign: "center" }}>🪪 Aadhaar OCR Extraction</h2>
+    <div style={layout}>
+      {/* SIDEBAR */}
+      <aside style={sidebar}>
+        <div style={sidebarTitle}>OCR Dashboard</div>
+        <div style={navItem}>📄 Aadhaar OCR</div>
+        <div style={navItem}>📊 History</div>
+        <div style={navItem}>⚙ Settings</div>
+      </aside>
 
-        {/* Upload */}
-        <input type="file" onChange={uploadFile} />
+      {/* MAIN PAGE */}
+      <main style={page}>
+        <div style={card}>
+          <h2>Aadhaar OCR & Data Extraction</h2>
+          <p style={{ color: "#6b7280" }}>
+            Automated Aadhaar data extraction using OCR
+          </p>
 
-        <hr style={{ margin: "25px 0" }} />
+          {/* UPLOAD */}
+          <div style={{ margin: "25px 0" }}>
+            <input type="file" onChange={uploadFile} />
+          </div>
 
-        {/* Auto-filled Form */}
-        <input style={input} placeholder="Name" value={form.name} readOnly />
-        <input style={input} placeholder="DOB" value={form.dob} readOnly />
-        <input style={input} placeholder="Gender" value={form.gender} readOnly />
-        <input
-          style={input}
-          placeholder="Aadhaar Number"
-          value={form.aadhaarNumber}
-          readOnly
-        />
-        <input
-          style={input}
-          placeholder="Address"
-          value={form.address}
-          readOnly
-        />
-        <input
-          style={input}
-          placeholder="Pincode"
-          value={form.pincode}
-          readOnly
-        />
+          {/* FORM */}
+          <form onSubmit={handleSubmit}>
+            <div style={grid}>
+              <input style={input} value={form.name} placeholder="Name" readOnly />
+              <input style={input} value={form.dob} placeholder="DOB" readOnly />
+              <input style={input} value={form.gender} placeholder="Gender" readOnly />
+              <input style={input} value={form.aadhaarNumber} placeholder="Aadhaar" readOnly />
+              <input style={input} value={form.pincode} placeholder="Pincode" readOnly />
+              <input
+                style={{ ...input, gridColumn: "1 / -1" }}
+                value={form.address}
+                placeholder="Address"
+                readOnly
+              />
+            </div>
 
-        <hr style={{ margin: "30px 0" }} />
+            <button type="submit" style={submitBtn}>
+              Submit Aadhaar Data
+            </button>
+          </form>
 
-        {/* Table */}
-        <h3>Extracted Records</h3>
-
-        <table style={table}>
-          <thead>
-            <tr>
-              <th style={th}>Name</th>
-              <th style={th}>DOB</th>
-              <th style={th}>Gender</th>
-              <th style={th}>Aadhaar</th>
-              <th style={th}>Aaddress</th>
-              <th style={th}>Pincode</th>
-            </tr>
-          </thead>
-          <tbody>
-            {records.map((r, i) => (
-              <tr key={i}>
-                <td style={td}>{r.name}</td>
-                <td style={td}>{r.dob}</td>
-                <td style={td}>{r.gender}</td>
-                <td style={td}>{r.aadhaarNumber}</td>
-                <td style={td}>{r.address}</td>
-                <td style={td}>{r.pincode}</td>
+          {/* TABLE */}
+          <table style={table}>
+            <thead>
+              <tr>
+                <th style={th}>Name</th>
+                <th style={th}>DOB</th>
+                <th style={th}>Gender</th>
+                <th style={th}>Aadhaar</th>
+                <th style={th}>Pincode</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {records.map((r, i) => (
+                <tr key={i}>
+                  <td style={td}>{r.name}</td>
+                  <td style={td}>{r.dob}</td>
+                  <td style={td}>{r.gender}</td>
+                  <td style={td}>{r.aadhaarNumber}</td>
+                  <td style={td}>{r.pincode}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </main>
     </div>
   );
 }
